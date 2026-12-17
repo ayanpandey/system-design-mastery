@@ -54,7 +54,10 @@ def normalized_key(url: str) -> str:
     # order sent: ?sort=price&sort=date may be a different page from ?sort=date&sort=price.
     query = sorted(((k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
                     if k not in TRACKING_PARAMS), key=lambda pair: pair[0])
-    return f"{scheme}://{netloc}{parts.path}?{urlencode(query)}"
+    # An empty path is "/" for http and https (RFC 3986 6.2.3): "http://example.com" and
+    # "http://example.com/" are one page. Only an empty path changes: "/a" and "/a/" can differ.
+    path = (parts.path or "/") if scheme in DEFAULT_PORTS else parts.path
+    return f"{scheme}://{netloc}{path}?{urlencode(query)}"
 
 
 class Origin:

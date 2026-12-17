@@ -64,6 +64,21 @@ class CacheKeyTest(unittest.TestCase):
                             normalized_key("http://[::1:8080]/p"))
         self.assertEqual(normalized_key("http://[::1]:80/p"), normalized_key("http://[::1]/p"))
 
+    def test_an_empty_path_is_the_same_as_a_slash(self) -> None:
+        # RFC 3986 6.2.3: for http and https, an empty path normalizes to "/".
+        keys = {normalized_key(u) for u in (
+            "http://example.com", "http://example.com/",
+            "http://example.com:/", "http://example.com:80/")}
+        self.assertEqual(len(keys), 1)
+        self.assertEqual(normalized_key("https://example.com"),
+                         normalized_key("https://example.com/"))
+        self.assertEqual(normalized_key("http://example.com?x=1"),
+                         normalized_key("http://example.com/?x=1"))
+
+    def test_a_trailing_slash_on_a_longer_path_still_matters(self) -> None:
+        self.assertNotEqual(normalized_key("http://example.com/a"),
+                            normalized_key("http://example.com/a/"))
+
 
 class EdgeTest(unittest.TestCase):
     def test_first_request_misses_then_hits_while_fresh(self) -> None:
